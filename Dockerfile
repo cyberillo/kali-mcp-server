@@ -1,57 +1,50 @@
-# Use the official Kali Linux Rolling base image
-FROM kalilinux/kali-rolling
-
-# Set environment variable to prevent interactive prompts during apt installations
+# syntax=docker/dockerfile:1
+FROM kalilinux/kali-rolling AS base
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Bypass the failing HTTPS CDN by forcing a direct, reliable HTTP mirror
-RUN echo "deb http://kali.download/kali kali-rolling main contrib non-free non-free-firmware" > /etc/apt/sources.list
+# Bootstrap trust using Kali's signed package metadata, then use HTTPS for tools.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && printf '%s\n' 'deb https://kali.download/kali kali-rolling main contrib non-free non-free-firmware' > /etc/apt/sources.list \
+    && rm -rf /etc/apt/sources.list.d/* \
+    && apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Update the system and install Python, pip, and the needed Kali Linux tools
+FROM base AS python-builder
+WORKDIR /build
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir .
+
+FROM base AS slim-tools
+LABEL org.opencontainers.image.source="https://github.com/cyberillo/kali-mcp-server" \
+      org.opencontainers.image.description="MCP tools for authorized security assessments"
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    KALI_MCP_IMAGE_VARIANT=slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    python3-pip \
-    whois \
-    dnsenum \
-    whatweb \
-    amass \
-    netdiscover \
-    nmap \
-    enum4linux \
-    smbclient \
-    nikto \
-    gobuster \
-    dirb \
-    ffuf \
-    wfuzz \
-    sqlmap \
-    wpscan \
-    hydra \
-    john \
-    hashcat \
-    exploitdb \
-    tcpdump \
-    wordlists \
-    metasploit-framework \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    whois dnsenum whatweb nmap smbclient nikto gobuster dirb ffuf wfuzz sqlmap tcpdump \
+    && mkdir -p /usr/share/wordlists \
+    && ln -s /usr/share/dirb/wordlists /usr/share/wordlists/dirb \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+# Keep system-tool layers independent of Python source changes.
+FROM slim-tools AS full-tools
+ENV KALI_MCP_IMAGE_VARIANT=full
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    amass netdiscover enum4linux wpscan hydra john hashcat exploitdb unzip wordlists metasploit-framework \
+    && gzip -d /usr/share/wordlists/rockyou.txt.gz \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Extract rockyou.txt wordlist as it is zipped by default and used by our tools
-RUN gzip -d /usr/share/wordlists/rockyou.txt.gz || true
-
-# Install the MCP Python SDK. 
-# Note: Kali Linux uses PEP 668, so we use --break-system-packages in this isolated container, 
-# or you could alternatively set up a Python virtual environment.
-RUN pip3 install mcp --break-system-packages
-
-# Set the working directory inside the container
+FROM slim-tools AS slim
+COPY --from=python-builder /opt/venv /opt/venv
 WORKDIR /app
+COPY kali-mcp-server.py ./
+ENTRYPOINT ["kali-mcp-server"]
+CMD ["--transport", "stdio"]
 
-# Copy the kali-mcp-server.py script into the container
-COPY kali-mcp-server.py /app/kali-mcp-server.py
-
-# Ensure the script has execution permissions
-RUN chmod +x /app/kali-mcp-server.py
-
-# Run the MCP server when the container starts
-CMD ["python3", "/app/kali-mcp-server.py"]
+FROM full-tools AS full
+COPY --from=python-builder /opt/venv /opt/venv
+WORKDIR /app
+COPY kali-mcp-server.py ./
+ENTRYPOINT ["kali-mcp-server"]
+CMD ["--transport", "stdio"]

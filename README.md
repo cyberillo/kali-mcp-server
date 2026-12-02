@@ -1,158 +1,98 @@
-<img alt="image" src="https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/kali-mcp-server-banner.png">
+<img alt="Kali Linux MCP Server" src="https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/kali-mcp-server-banner.png">
 
 # 🐉 Kali Linux MCP Server
 
-## 📖 Project Overview
+Connect AI assistants and MCP-compatible clients—such as **Claude Desktop**, **VS Code (GitHub Copilot)**, and **Cursor**—to Kali Linux security assessment tools through the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
-The Kali Linux MCP Server is a specialized Model Context Protocol (MCP) implementation designed to connect Large Language Models natively to a comprehensive suite of offensive security, reconnaissance, and enumeration tools. Powered by the [FastMCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), this server translates natural language requests into safe, encapsulated command-line executions of standard Kali Linux utilities.
+Built on the official [FastMCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), this server wraps standard Kali CLI utilities behind structured MCP tools with async execution, input validation, optional target scope enforcement, clean output formatting, and ready-to-run Docker images.
 
-By exposing these tools as MCP resources, AI agents can autonomously perform WHOIS lookups, run Nmap scans, fuzz web directories, search exploit databases, and even interface with the Metasploit Framework, all while returning structured standard output and error logs back to the LLM's context window.
+> **Authorized Use Only:** This project is intended for authorized security assessments, lab environments, and defensive research. Only run tools against systems, networks, and accounts you own or have explicit permission to test.
 
-## Key Features
+---
 
-- **🎯 Comprehensive Offensive Security Toolkit**: Natively exposes distinct categories of penetration testing tools to your LLM. The server logically categorizes capabilities, including dedicated modules for **Password Cracking & Brute Forcing**, as well as **Exploitation & Sniffing**.
-- **📦 Automated & Isolated Containerization**: The included Docker configuration ensures a frictionless, reproducible setup. It utilizes the `DEBIAN_FRONTEND=noninteractive` environment variable to suppress manual prompts during Debian package installations, guaranteeing a fully automated build process.
-- **Native MCP SDK Integration**: Built robustly on top of the official `mcp` Python SDK. The environment is flexible, allowing the SDK to be installed globally within the isolated container (`--break-system-packages`) or via a localized Python virtual environment.
-- **⚡ Standardized `stdio` Transport**: Utilizes direct standard input/output for JSON-RPC communication, bypassing complex network configurations and ensuring out-of-the-box compatibility with AI IDEs (like Cursor and VS Code) and desktop clients (like Claude Desktop).
+## ✨ Highlights
 
-## Demo
-### Hash Crack
-<img alt="image" src="https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/claude-hash-crack-demo.gif"> 
+- **22 Built-in MCP Tools:** Covers reconnaissance, network discovery, web assessment, password policy auditing, advisory search, packet capture, and an environment check tool (`list_available_tools`).
+- **Two Docker Image Tiers:** Choose `:slim` for fast pulls and core recon/web scanning, or `:latest` (`:full`) for the complete toolkit including Metasploit, WPScan, Hydra, John, Hashcat, ExploitDB, and `rockyou.txt`.
+- **Target Scope Guardrails:** Optionally restrict target hosts, domains, and CIDR ranges using `KALI_MCP_ALLOWED_TARGETS`.
+- **Clean, LLM-Friendly Output:** Strips ANSI color codes, enforces execution timeouts with process cleanup, surfaces exit codes, and truncates oversized output while preserving both the beginning and summary tail.
+- **Flexible Transports:** Runs over `stdio` by default for desktop clients and IDEs, with optional `streamable-http` support.
 
-### Vulnerability Scan
-[![ Autonomous Vulnerability Scanning with GitHub Copilot & Kali MCP Server
-](https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/vulnerability-scan-demo-thumbnail.png)](https://www.youtube.com/watch?v=kSBlrEDb4P0)
+---
 
-## Prerequisites
+## 🎬 Demos
 
-The required dependencies vary entirely based on your chosen execution method.
+### Hash Auditing with Claude
+<img alt="Claude hash audit demo" src="https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/claude-hash-crack-demo.gif">
 
-### Option A: 🐳 Docker Execution (Recommended)
+### Autonomous Vulnerability Scanning with GitHub Copilot
+[![Autonomous Vulnerability Scanning with GitHub Copilot & Kali MCP Server](https://raw.githubusercontent.com/cyberillo/kali-mcp-server/refs/heads/main/resources/vulnerability-scan-demo-thumbnail.png)](https://www.youtube.com/watch?v=kSBlrEDb4P0)
 
-By using Docker, the server runs in an isolated container that automatically provisions Python 3, `pip`, and an extensive suite of Kali Linux tools (including `nmap`, `sqlmap`, `tcpdump`, and `metasploit-framework`).
+---
 
-- **Docker Engine:** Must be installed and running. This method works perfectly on **Windows**, **macOS**, and **Linux** without requiring any local security tools.
+## 🚀 Quick Start (Docker)
 
-### Option B: 🐍 Local Python Execution
+Docker is the easiest way to run the server on **macOS**, **Windows**, or **Linux** without installing Kali tools locally.
 
-If you choose to run the script directly on your host machine instead of using Docker, your host must have the tools available natively.
+### Choose an Image Variant
 
-- **Operating System:** Kali Linux (recommended) or another Linux distribution with the required penetration testing tools installed and in your system's `PATH`.
-- **Python:** Python 3.10 or higher.
-- **Dependencies:** The `mcp` Python SDK (`pip install mcp`).
-- **Permissions:** Some exposed tools, such as `tcpdump` for packet sniffing, explicitly require root privileges to execute natively.
+| Image Tag | Best For | Included Tools |
+| --- | --- | --- |
+| `cyberillo/kali-mcp-server:slim` | Everyday recon, scanning & web testing (smaller download) | `whois`, `dnsenum`, `whatweb`, `nmap`, `smbclient`, `nikto`, `gobuster`, `dirb`, `ffuf`, `wfuzz`, `sqlmap`, `tcpdump`, plus DIRB wordlists |
+| `cyberillo/kali-mcp-server:latest` (or `:full`) | Full security assessment toolkit | Everything in `:slim` plus `amass`, `netdiscover`, `enum4linux`, `wpscan`, `hydra`, `john`, `hashcat`, `searchsploit`, `msfconsole`, and extracted `rockyou.txt` |
 
-## How to Set Up
-
-### 🐳 Option A: Docker Implementation
-
-Because this server relies on dozens of specific binary tools, packaging it via Docker is the "Gold Standard" approach.
-
-The fastest way to get started is to pull the official image from Docker Hub.
+### Pull the Image
 
 ```bash
+# Slim image (recommended for most setups)
+docker pull cyberillo/kali-mcp-server:slim
+
+# Or the full toolkit
 docker pull cyberillo/kali-mcp-server:latest
-
 ```
 
-To run the container interactively using the `stdio` transport required by MCP clients:
+### Verify the Container
 
 ```bash
-docker run -i --rm kali-mcp-server
-
+docker run --rm cyberillo/kali-mcp-server:slim --version
 ```
 
-*(Note: Some tools like `tcpdump` or `netdiscover` require elevated privileges. If you explicitly need these, you may need to append `--privileged` or specific `--cap-add` flags to your `docker run` command, though this is heavily discouraged for general use).*
+When run directly without arguments (`docker run -i --rm cyberillo/kali-mcp-server:slim`), the server starts in `stdio` mode and waits silently for JSON-RPC messages from an MCP client. Once connected, ask your AI client to run `list_available_tools` to see installed binaries, wordlists, and active scope rules.
 
-Alternatively, build the docker image yourself by following the below steps.
+> **Important:** Always pass `-i` and **never** `-t` when running over `stdio`—allocating a pseudo-TTY interferes with the MCP protocol stream.
 
-* * *
+### Mounting Custom Wordlists
 
-**Dockerfile Breakdown**
-
-- **Base Image:** The server is built on top of the official `kalilinux/kali-rolling` base image.
-    
-- **Toolchain Installation:** It updates the system and installs essential tools including `nmap`, `sqlmap`, `metasploit-framework`, `gobuster`, `hydra`, and `john`.
-    
-- **Wordlists:** It automatically extracts the `rockyou.txt` wordlist, as it is zipped by default, making it immediately available for password cracking and fuzzing tools.
-    
-- **Python Environment:** It utilizes the PEP 668 `--break-system-packages` flag to install the `mcp` Python SDK globally within the isolated container.
-    
-
-* * *
-
-1.  **Clone the repository and navigate to the directory.**
+To use your own wordlists inside the container, mount a local folder read-only and pass the container path to the tool's `wordlist` parameter:
 
 ```bash
-git clone https://github.com/cyberillo/kali-mcp-server.git
-cd kali-mcp-server
-
+docker run -i --rm \
+  -v "$PWD/wordlists:/wordlists:ro" \
+  -e KALI_MCP_ALLOWED_TARGETS=192.0.2.0/24,lab.example \
+  cyberillo/kali-mcp-server:slim
 ```
 
-2.  **🏗️ Build the image**
+For example, pass `/wordlists/custom.txt` to `gobuster_dir` or `ffuf_scan`.
+
+### Elevated Network Capabilities (Optional)
+
+Most tools work with Docker's default container permissions. Only if your authorized assessment requires raw packet capture or ARP discovery (such as `tcpdump_sniff`, `netdiscover_scan`, or SYN scans with `nmap_scan`), add only the minimal capability needed:
 
 ```bash
-docker build -t kali-mcp-server .
-
+docker run -i --rm --cap-add=NET_RAW cyberillo/kali-mcp-server:slim
 ```
 
-3.  **🏃 Run the container**
+Avoid `--privileged` and never mount the Docker socket into the container.
 
-To run the container interactively using the `stdio` transport required by MCP clients:
+---
 
-```bash
-docker run -i --rm kali-mcp-server
+## 🤖 Connecting an MCP Client
 
-```
+Replace `192.0.2.0/24,lab.example` with the IPs, CIDRs, or domains you are authorized to test (or omit the `-e KALI_MCP_ALLOWED_TARGETS=...` pair if you do not want allowlist filtering). Switch `:slim` to `:latest` if you want the full toolkit.
 
-*(Note: Some tools like `tcpdump` or `netdiscover` require elevated privileges. If you explicitly need these, you may need to append `--privileged` or specific `--cap-add` flags to your `docker run` command, though this is heavily discouraged for general use).*
+### Claude Desktop
 
-### 🛠️ Option B: Local Development Setup
-
-While Docker is the recommended deployment method, you can run the server directly on a Kali Linux machine for development or debugging.
-
-1.  **Clone the repository and navigate to the directory.**
-
-```bash
-git clone https://github.com/cyberillo/kali-mcp-server.git
-cd kali-mcp-server
-
-```
-
-2.  **🐍 Set up a Python Virtual Environment:**
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-
-```
-
-3.  **Install the MCP SDK:**
-
-```bash
-pip install mcp
-
-```
-
-4.  **Ensure all Kali tools are installed:**  
-    Ensure tools like `nmap`, `gobuster`, `sqlmap`, and `msfconsole` are available in your system `PATH`.
-5.  **Run the server in debug mode locally:**  
-    You can test the Python script directly using standard input/output.
-
-```bash
-python3 kali-mcp-server.py
-
-```
-
-## 🤖 How to Use 
-
-### 1\. Claude Desktop Configuration
-
-Add the following to your `claude_desktop_config.json` file (usually located at `~/Library/Application Support/Claude/claude_desktop_config.json` on Mac or `%APPDATA%\Claude\claude_desktop_config.json` on Windows).
-
-Go to **File** > **Settings** > **Developer** > **Edit Config** if you don't find it in the above paths.
-
-**Using Docker (Recommended):**
+Open your `claude_desktop_config.json` (in Claude Desktop: **Settings → Developer → Edit Config**) and add:
 
 ```json
 {
@@ -160,101 +100,196 @@ Go to **File** > **Settings** > **Developer** > **Edit Config** if you don't fin
     "kali-tools": {
       "command": "docker",
       "args": [
-        "run",
-        "-i",
-        "--rm",
-        "kali-mcp-server"
+        "run", "-i", "--rm",
+        "-e", "KALI_MCP_ALLOWED_TARGETS=192.0.2.0/24,lab.example",
+        "cyberillo/kali-mcp-server:slim"
       ]
     }
   }
 }
-
 ```
 
-**Using Local Python:**
+### VS Code / GitHub Copilot
+
+Create or update `.vscode/mcp.json` in your workspace:
 
 ```json
 {
-  "mcpServers": {
+  "servers": {
     "kali-tools": {
-      "command": "/path/to/your/venv/bin/python3",
+      "type": "stdio",
+      "command": "docker",
       "args": [
-        "/path/to/kali-mcp-server.py"
+        "run", "-i", "--rm",
+        "-e", "KALI_MCP_ALLOWED_TARGETS=192.0.2.0/24,lab.example",
+        "cyberillo/kali-mcp-server:slim"
       ]
     }
   }
 }
-
 ```
 
-### 2\. GitHub Copilot (VS Code)
+### Cursor & Other MCP Clients
 
-1.  If it does not exist, add a directory `.vscode` in your workspace.
-2.  Add the MCP server by updating `.vscode/mcp.json` as follows.
+Add a new MCP server with:
 
-```json
-{
-    "servers": {
-        "kali-mcp-server": {
-            "type": "stdio",
-            "command": "docker",
-            "args": [
-                "run",
-                "-i",
-                "--rm",
-                "kali-mcp-server"
-            ]
-        }
-    },
-    "inputs": []
-}
-```
-
-### 3\. Cursor / Other IDEs
-
-For IDEs supporting the Model Context Protocol, configure a new MCP server utilizing the `stdio` transport type.
-
-- **Type:** `stdio`
+- **Transport:** `stdio`
 - **Command:** `docker`
-- **Arguments:** `run -i --rm kali-mcp-server`
+- **Arguments:** `run -i --rm -e KALI_MCP_ALLOWED_TARGETS=192.0.2.0/24,lab.example cyberillo/kali-mcp-server:slim`
 
-## MCP Tool Definitions
+> **Tip:** Keep tool confirmation/approval enabled in your MCP client, especially before running active web checks or credential audits.
 
-The server exposes 21 specialized tools categorized by their operational phase.
+---
 
-| Category | Tool Name | Description & Parameters |
+## 🌐 Streamable HTTP Mode (Optional)
+
+If your client connects over HTTP instead of `stdio`, start the server with `--transport streamable-http`. The MCP endpoint is served at `/mcp`.
+
+**With Docker (bound to localhost):**
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -e KALI_MCP_ALLOWED_TARGETS=lab.example \
+  cyberillo/kali-mcp-server:slim \
+  --transport streamable-http --host 0.0.0.0 --port 8000
+```
+
+**Locally:**
+
+```bash
+kali-mcp-server --transport streamable-http --host 127.0.0.1 --port 8000
+```
+
+Then connect your client to `http://127.0.0.1:8000/mcp`.
+
+> **Security Note:** Streamable HTTP mode has no built-in authentication. Keep it bound to `127.0.0.1` for local use, or place it behind an authenticated TLS reverse proxy if remote access is required.
+
+---
+
+## 🛠️ Building from Source or Running Locally
+
+### Build the Docker Images Locally
+
+```bash
+git clone https://github.com/cyberillo/kali-mcp-server.git
+cd kali-mcp-server
+
+# Build the slim variant
+docker build --target slim -t cyberillo/kali-mcp-server:slim .
+
+# Build the full variant
+docker build --target full -t cyberillo/kali-mcp-server:latest .
+```
+
+### Run Directly on Kali Linux (No Docker)
+
+Requires **Python 3.10+** and whichever Kali command-line tools you plan to use installed in your `PATH`.
+
+```bash
+git clone https://github.com/cyberillo/kali-mcp-server.git
+cd kali-mcp-server
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+
+# Start the MCP server (stdio)
+kali-mcp-server
+```
+
+You can also run the launcher script directly with `python3 kali-mcp-server.py`. To connect a local MCP client such as Claude Desktop, point its `command` to `/absolute/path/to/.venv/bin/kali-mcp-server`.
+
+---
+
+## 🧰 Available Tools
+
+Every tool validates its inputs before execution and returns command output, warnings, or a clear error message. If a tool requires a binary only included in `:latest`, the server will let you know.
+
+### System
+
+| Tool | Parameters | Description |
 | --- | --- | --- |
-| **Recon** | `whois_lookup` | Performs a WHOIS lookup. **Params:** `domain` (str). |
-| **Recon** | `dnsenum_scan` | Enumerates DNS records. **Params:** `domain` (str). |
-| **Recon** | `whatweb_scan` | Identifies CMS and headers. **Params:** `target_url` (str). |
-| **Recon** | `amass_enum` | Passive subdomain enumeration. **Params:** `domain` (str). |
-| **Recon** | `netdiscover_scan` | Finds active hosts. **Params:** `ip_range` (str). |
-| **Scanning** | `nmap_scan` | Network discovery and port scanning. **Params:** `target` (str), `flags` (str, default: `-sV -F`). |
-| **Scanning** | `enum4linux_scan` | Enumerates Windows/Samba systems. **Params:** `target_ip` (str). |
-| **Scanning** | `smbclient_list` | Lists SMB shares. **Params:** `target_ip` (str), `user` (str), `password` (str). |
-| **Web Sec** | `nikto_scan` | Web vulnerability scan. **Params:** `target_url` (str). |
-| **Web Sec** | `gobuster_dir` | Directory brute-forcing. **Params:** `target_url` (str), `wordlist` (str). |
-| **Web Sec** | `dirb_scan` | Web content scanning. **Params:** `target_url` (str), `wordlist` (str). |
-| **Web Sec** | `ffuf_scan` | Fast web directory fuzzing. **Params:** `target_url` (str), `wordlist` (str). |
-| **Web Sec** | `wfuzz_scan` | Web parameter/directory fuzzing. **Params:** `target_url` (str), `wordlist` (str). |
-| **Web Sec** | `sqlmap_scan` | SQL injection detection/exploitation. **Params:** `target_url` (str), `params` (str). |
-| **Web Sec** | `wpscan_enum` | WordPress vulnerability scanner. **Params:** `target_url` (str). |
-| **Cracking** | `hydra_bruteforce` | Brute force login credentials. **Params:** `target` (str), `service` (str), `user` (str), `wordlist` (str). |
-| **Cracking** | `john_crack` | Cracks password hashes. **Params:** `hash_file` (str), `wordlist` (str). |
-| **Cracking** | `hashcat_crack` | Resource-intensive hash cracking. **Params:** `hash_file` (str), `hash_type` (str), `wordlist` (str). |
-| **Exploit** | `searchsploit_query` | Searches Exploit Database. **Params:** `query` (str). |
-| **Exploit** | `tcpdump_sniff` | Captures network packets. **Params:** `interface` (str), `packet_count` (str). |
-| **Exploit** | `metasploit_exploit` | Executes an MSF module. **Params:** `module` (str), `options` (str). |
+| `list_available_tools` | *(none)* | Shows server version, image tier (`slim`/`full`/`local`), installed binaries, detected wordlists, and active scope rules. |
 
-> **Pro-Tip for LLMs:** When asking the LLM to run `metasploit_exploit`, format options carefully as comma-separated `KEY=VALUE` pairs (e.g., `RHOSTS=192.168.1.5, LHOST=10.0.0.2`).
+### Reconnaissance
 
-## ⚙️ Environment Variables
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `whois_lookup` | `domain` | Queries domain registration and ownership details. |
+| `dnsenum_scan` | `domain` | Enumerates DNS records for a domain (reverse lookup disabled). |
+| `whatweb_scan` | `target_url`, `verbose=false` | Identifies web technologies, CMS platforms, and HTTP headers. |
+| `amass_enum` | `domain`, `timeout_minutes=4` | Runs passive subdomain enumeration (`timeout_minutes` clamped to 1–15). |
+| `netdiscover_scan` | `ip_range` | Discovers active hosts on a local subnet (e.g., `192.168.1.0/24`; requires raw network access). |
 
-While the Python server script does not enforce custom application-level environment variables, the Docker environment relies on the following standard Linux variable:
+### Network Scanning & Enumeration
 
-`DEBIAN_FRONTEND`: Set to `noninteractive` in the Dockerfile to prevent the build process from hanging on interactive prompt requests during `apt` installations.
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `nmap_scan` | `target`, `flags="-sV -F"` | Discovers open ports and services. Supports `-sV`, `-sT`, `-sS`, `-sU`, `-sn`, `-Pn`, `-n`, `-F`, `-O`, `--open`, `--reason`, `-v`, `-vv`, `-T0`–`-T4`, and `-p PORTS` (e.g., `22,80-81`). |
+| `enum4linux_scan` | `target_ip` | Enumerates users, shares, and policies on Windows/Samba hosts. |
+| `smbclient_list` | `target_ip`, `user=""`, `password=""` | Lists SMB shares (uses a null session when `user` is omitted). |
 
-## ⚠️ Troubleshooting
+### Web Assessment
 
-- **Command Timed Out:** The server has safety timeouts built into the `run_cmd` function (defaulting to 300 seconds, extended to 600+ for heavier tools like Nikto or Metasploit). If a target is completely unresponsive, the tool will cleanly return a timeout error rather than hanging the LLM indefinitely.
-- **Permission Denied (Docker):** Ensure your user has permissions to run Docker commands, or run the client IDE with appropriate user privileges. Tools like `netdiscover` or `tcpdump` inside the container may silently fail to capture external traffic unless Docker network host routing or privileged modes are enabled.
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `nikto_scan` | `target_url` | Scans a web server for common configuration issues (tuning categories `1`, `2`, `3`). |
+| `gobuster_dir` | `target_url`, `wordlist` | Discovers web directories and files using a wordlist. |
+| `dirb_scan` | `target_url`, `wordlist` | Scans web content against a wordlist. |
+| `ffuf_scan` | `target_url`, `wordlist` | Fast web path/parameter fuzzing. `target_url` must contain `FUZZ` in the path or query (e.g., `https://lab.example/FUZZ`). |
+| `wfuzz_scan` | `target_url`, `wordlist` | Web path/parameter fuzzing hiding HTTP 404 responses. `target_url` must contain `FUZZ` in the path or query. |
+| `sqlmap_scan` | `target_url`, `params="--batch"` | Detection-only SQL injection checks (always non-interactive). Supports `--batch`, `--smart`, `--text-only`, `--titles`, `--disable-coloring`, `--level=1..3`, `--risk=1`, `--threads=1..4`, `--timeout=1..99`, `--retries=0..3`. |
+| `wpscan_enum` | `target_url` | Enumerates vulnerable WordPress plugins. Set `WPSCAN_API_TOKEN` for full vulnerability data. |
+
+*Default web wordlist:* `/usr/share/wordlists/dirb/common.txt`.
+
+### Password & Authentication Auditing
+
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `hydra_bruteforce` | `target`, `service`, `user`, `wordlist` | Audits an authorized test account on `ssh`, `ftp`, `smb`, `imap`, or `pop3` (single worker, stops on first match). May trigger account lockouts—use a small approved wordlist. |
+| `john_crack` | `hash_string`, `wordlist` | Audits a single inline password hash using John the Ripper and displays matched results automatically. |
+| `hashcat_crack` | `hash_string`, `hash_type="0"`, `wordlist` | Audits a single inline password hash using a numeric Hashcat mode (requires a supported compute device). |
+
+*Default password wordlist:* `/usr/share/wordlists/rockyou.txt` (included in `:latest`/`:full`).
+
+### Advisories, Packet Capture & Service Checks
+
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `searchsploit_query` | `query` | Searches the local Exploit-DB advisory database for remediation research. |
+| `tcpdump_sniff` | `interface="eth0"`, `packet_count="10"` | Captures between `1` and `1000` packets (60-second timeout; requires capture permissions). |
+| `metasploit_exploit` | `module`, `options` | Runs Metasploit `auxiliary/scanner/` modules non-interactively. Pass comma-separated `KEY=VALUE` options supporting `RHOST`/`RHOSTS`, `RPORT`, and `SSL` (e.g., `RHOSTS=192.0.2.10, RPORT=443, SSL=true`). |
+
+---
+
+## ⚙️ Configuration
+
+Pass environment variables with `-e NAME=value` in Docker or export them in your shell when running locally:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `KALI_MCP_ALLOWED_TARGETS` | *(unset)* | Comma-separated allowlist of exact hostnames, IPs, CIDRs, or wildcard domains (e.g., `192.0.2.0/24,lab.example,*.internal.example`). `lab.example` matches only that host; `*.internal.example` matches the domain and its subdomains. |
+| `KALI_MCP_MAX_OUTPUT_CHARS` | `30000` | Maximum characters returned per command before head/tail truncation. |
+| `KALI_MCP_DEFAULT_TIMEOUT` | `300` | Fallback command timeout in seconds (tools with explicit timeouts range from 30s to 900s). |
+| `WPSCAN_API_TOKEN` | *(unset)* | Optional [WPScan API](https://wpscan.com/api) token for vulnerability database lookups in `wpscan_enum`. |
+
+> **About `KALI_MCP_ALLOWED_TARGETS`:** Target allowlisting is an input-validation guardrail, not a network firewall. It checks the requested host/IP string before running a tool, but does not filter DNS resolution, HTTP redirects, passive enumeration results, or packet captures. Combine it with network isolation and MCP client approvals for strict containment.
+
+---
+
+## 🔧 Troubleshooting
+
+- **MCP client fails to connect:** Verify Docker is running (`docker info`), ensure your client args include `-i` and **not** `-t`, and check that the image name is `cyberillo/kali-mcp-server:slim` or `cyberillo/kali-mcp-server:latest`.
+- **Tool or wordlist not found:** Run `list_available_tools` to check what is installed. Heavy tools and `rockyou.txt` are included in `:latest` (not `:slim`), or you can mount custom wordlists with `-v`.
+- **Command timed out:** Narrow the target or port range, or use a smaller wordlist. Partial output collected before the timeout is returned whenever available.
+- **Permission denied on `tcpdump` or `netdiscover`:** Add `--cap-add=NET_RAW` to your `docker run` arguments and verify the interface name visible inside the container.
+- **Hashcat reports no devices:** Containers do not automatically expose host GPU/OpenCL drivers. Use `john_crack` for CPU-based hash auditing, or configure device passthrough for Hashcat.
+- **Amass reports missing libpostal data:** Kali's Amass package relies on large external libpostal datasets that this server will not download automatically during an MCP tool call. Initialize the data in a persistent environment or custom derived image if you need `amass_enum`.
+- **WPScan shows no vulnerability details:** Pass a valid `WPSCAN_API_TOKEN` environment variable.
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE). Bundled Kali Linux utilities are governed by their respective upstream licenses.
